@@ -5,12 +5,10 @@ Leverage the Kusto Query Language (KQL) and threat intelligence to investigate a
 
 
 ## Skills Learned
-- Cyber Investigations
-- Kusto Query Language (KQL)
-- Threat Intelligence
-- Incident Scoping
-- Documentation
-- Identifying Indicators of Compromise (IOCs) for effective incident scoping
+- Investigated potential incidents using the Kusto Query Language (KQL)
+- Identified Indicators of Compromise (IOCs) for effective incident scoping
+- Accelerated investigation through the use of threat intelligence to understand attacker tactics and techniques
+  
 
 ## Tools Used
 - Kusto Query Language (KQL)
@@ -20,7 +18,7 @@ Leverage the Kusto Query Language (KQL) and threat intelligence to investigate a
 
 ## Steps
 
-TitanShield’s most critical project, Project Omega, has led the defense organization to become a prime target for nation-state threat actor groups! In this case from KC7, I utilize the Kusto Query Language (KQL) and insight from Microsoft Defender XDR to scope and investigate the actions of two such actors aiming to access the defense system’s plans.
+Titan Shield’s most critical project, Project Omega, has led the defense organization to become a prime target for nation-state threat actor groups! In this case from KC7, I utilize the Kusto Query Language (KQL) and insight from Microsoft Defender XDR to scope and investigate the actions of two such actors aiming to access the defense system’s plans.
 
 As with other KC7 Cyber cases, I have the following tables to work with as I investigate.
 
@@ -42,7 +40,6 @@ I filter on the “hostname” and “filename” fields to search for DeTankWar
 
 <img width="975" height="525" alt="image" src="https://github.com/user-attachments/assets/adb1c8d2-04ac-45ba-b676-fceb06f8cc9b" />
 
- 
 One record is returned. I take special note of the timestamp, as this may be the start for creating a timeline of a potential incident! If I suspect that this program may be malicious, I can use the logs in ADX that occurred after 7/9/2024, 2:59:23 PM to examine the system’s behavior. This record also contains the SHA-256 hash of the file “DeTankWar.exe.” This may prove to be a useful scoping technique, as the hash should be the same if the same file was downloaded by other users. However, threat actors are aware of this technique and may attempt to alter a malicious file so that the hash is changed to evade detection by tools and analysts.
 
 At this point in the investigation, I’m prompted to utilize threat intelligence to answer whether this file/executable is malicious. Unfortunately, I do not have access to the Microsoft Defender XDR platform due to having a personal Microsoft account only. However, based off the screenshot provided, this part of the platform (Intel Explorer) appears to be like VirusTotal, a site where one can specify a hash to determine whether a file has a malicious reputation. Running the hash through threat intel shows a "score" of 100 and a description of "Moonstone Sleet." This is likely the name of a threat actor group.
@@ -51,7 +48,7 @@ At this point in the investigation, I’m prompted to utilize threat intelligenc
 
 ####  Threat Actor Profiling
 
-The next prompt confirmed that Moonstone Sleet is the associated threat actor group. There is even an article posted specifying that this North Korean threat actor group uses “DeTankWar” to infect devices with malware. The associated MITRE ATT&CK techniques and tactics are also listed.
+The next prompt confirmed that Moonstone Sleet is the associated threat actor group. There is even an article posted specifying that this North Korean threat actor group uses “DeTankWar” as malware. The associated MITRE ATT&CK techniques and tactics are also listed.
 
 As per the next screenshot from Microsoft Defender XDR, Moonstone Sleet targets multiple industries, including the defense industry. Their motivations include espionage and financial gain. Interestingly, Moonstone Sleet’s TTPs are closely aligned with those of another threat actor known as Diamond Sleet.
 
@@ -59,10 +56,9 @@ I will continue gathering information about Moonstone Sleet, narrowing my focus 
 
 DeTankWar claims to be available on Windows, Linux, and macOS. A screenshot of a phishing email from Moonstone Sleet is also shown in the threat intelligence overview. Moonstone Sleet often impersonates an investment or software development company to trick individuals into installing the malware. A link to the “project” for which the threat actor is asking for development assistance with or financial investment for is present.
 
-
+#### Threat Confirmed, Scope and Examine Threat Actor Activities
 
 I am prompted to use the domain name of "detankwar.com" to see if there were any associated phishing emails sent to Titan Shield employees! I originally tried filtering on the sender field, but no emails were sent from a detankwar.com email address. Filtering on the “link” field instead reveals a total of 6 emails targeting different employees, including James Douglas. All the emails are sent from “founder@ccwaterfall.com.”
-
 <img width="975" height="450" alt="image" src="https://github.com/user-attachments/assets/71b2e89d-0a2b-4f51-aa3e-a0cba6c93b11" />
 
  
@@ -81,16 +77,14 @@ From the screenshot of the threat intelligence article, I learned that Moonstone
 <img width="975" height="461" alt="image" src="https://github.com/user-attachments/assets/9f037c93-99e8-4534-b89c-003e6ddfdb06" />
 
  
-If I search using “in” only, no results appear. A quick look at the KQL documentation on Microsoft’s website reveals that the “in~” operator, as used in the recommended query, is used to perform a case-insensitive search. Now the query returns 6 results for 6 unique systems, all of which have the “UnityPlayer.dll” DLL installed.
-The SHA-256 hash of the DLL was fed into the XDR platform to obtain threat intelligence. Again, I see that this DLL is associated with Moonstone Sleet.
+If I search using “in” only, no results appear. A quick look at the <a href="https://learn.microsoft.com/en-us/kusto/?view=microsoft-fabric">KQL documentation on Microsoft’s website</a> reveals that the “in~” operator, as used in the recommended query, is used to perform a case-insensitive search. Now the query returns 6 results for 6 unique systems, all of which have the “UnityPlayer.dll” DLL installed. The SHA-256 hash of the DLL was fed into the XDR platform to obtain threat intelligence. Again, I see that this DLL is associated with Moonstone Sleet.
 
-KC7 Cyber now pivots to detecting C2 domains associated with Moonstone Sleet, gleaned from threat intelligence. The suggested query introduces me to the has_any operator. It appears to function like an OR statement, but without the extra typing. I also learn that the threat actor uses the curl command to send data from the victim to the C2 domain.
-
+KC7 now pivots to detecting C2 domains associated with Moonstone Sleet, gleaned from threat intelligence. The suggested query introduces me to the "has_any" operator. It appears to function like an OR statement, but without the extra typing. I also learn that the threat actor uses the curl command to send data from the victim to the C2 domain.
 <img width="975" height="456" alt="image" src="https://github.com/user-attachments/assets/ff7a151a-c5a3-412e-96e6-cbca6af33f79" />
 (Note I’ve slightly rewritten the query so that both domain names would be visible in the screenshot.)
 
 
-Again, I have 6 query results. The threat actor appears to store the data to be exfiltrated in C:\ReadyToGo\TopSecret.zip, which is sent via FTP. Again, helpful info for scoping, and I may want to look at firewall logs to review the FTP traffic leaving Titan Shield’s internal network to inform an incident timeline. The attacker’s FTP credentials for the site also appear to be in the full command line, with a username of “exfil” and a password of “tankpass”.
+Again, I have 6 query results. The threat actor appears to store the data to be exfiltrated in C:\ReadyToGo\TopSecret.zip, which is sent via FTP. That is helpful info for scoping, and I may want to look at firewall logs to review the FTP traffic leaving Titan Shield’s internal network to inform an incident timeline. The attacker’s FTP credentials for the site also appear to be in the full command line, with a username of “exfil” and a password of “tankpass”.
 
 
 Next I’m prompted to discover more about the contents of the TopSecret.zip. The FileCreationEvents table came to mind first. However, if I query that table, I see only that the file was created (by 7zip.exe) and not the contents. Instead, as per the suggested query, I need to query the ProcessEvents table, as the files that went into the ZIP archive must be specified when creating the file.
@@ -99,7 +93,7 @@ Next I’m prompted to discover more about the contents of the TopSecret.zip. Th
 I modified the query to select only the timestamp and process_commandline fields. We can see that everything in the C:\StagingArea\  folder on each system was what was archived. To find the contents of that folder, I am prompted to again check ProcessEvents.
 <img width="975" height="270" alt="image" src="https://github.com/user-attachments/assets/3cc567da-6f19-4df9-87eb-c128f6a18397" />
 
-It appears that information about Project Omega was stolen from a company share! 
+It appears that information about Project Omega was stolen from a company share! This certainly needs to be escalated to the IR team.
 
 
 ### Incident 2 - Social Engineering/Romance Scheme
@@ -162,7 +156,7 @@ She has sent a total of 13 emails, beginning on 7/7 and the last on 7/29. The li
 
 The “extend” command is new to me, as well as the dot notation to pull only parts of the value (link) out – like PowerShell’s dot notation for objects. Regardless, I have a total of 3 domains to investigate.
 
-As KC7 points out, threat intelligence can help with attribution. Unfortunately, I do not access to the platform, and Google searching did not reveal any definite answers. Since I could not access it, I used the hint/answer provided by KC7 – Crimson Sandstorm. They are an Iranian threat actor group that utilizes social engineering to target companies like Titan Shield. Their goal is to target national defense through supply chain attacks via companies like Titan Shield.
+As KC7 points out, threat intelligence can help with attribution. Unfortunately, I do not access to the platform, and Google searching did not reveal any definite answers. Since I could not access it, I used the hint/answer provided by KC7 – <a href="https://www.microsoft.com/en-us/security/security-insider/threat-landscape/crimson-sandstorm">Crimson Sandstorm</a>. They are an Iranian threat actor group that utilizes social engineering to target companies like Titan Shield. Their goal is to target national defense through supply chain attacks via companies like Titan Shield.
 
 Now to find which IP addresses these domains resolve to!
 <img width="975" height="214" alt="image" src="https://github.com/user-attachments/assets/bec4099a-9df5-4971-bbbd-fe7803cb96ad" />
@@ -172,12 +166,12 @@ Now to find which IP addresses these domains resolve to!
 
 47 different logged requests are returned. The URL field reveals that Crimson Sandstorm was searching to discover Titan Shield’s defense contracts, employees’ social media accounts, product and software information, and information about specific employees that was posted on the Titan Shield website.
 
-To find out which social media platform was being used to target the employees, I attempted to see which social media sites were visited by Titan Shield employees, as well see if any emails from LinkedIn, etc were sent to the employees stating that a message was received from “Marcella.” No relevant results, unfortunately
+To find out which social media platform was being used to target the employees, I attempted to see which social media sites were visited by Titan Shield employees, as well see if any emails from LinkedIn, etc were sent to the employees stating that a message was received from “Marcella.” No relevant results, unfortunately.
 
 After playing around with the query and different tables for a bit, it occurred to me to check the referrer in the InboundNetworkEvents! And sure enough, I see three unique referrers, one of which is LinkedIn:
 <img width="975" height="466" alt="image" src="https://github.com/user-attachments/assets/42c3e874-9405-4b14-9dfd-26f92f9aef34" />
 
-Based on what I know about Crimson Sandstorm from the threat intelligence article, I know that they commonly exfiltrate data. A common mechanism for exfiltration is to use the curl command. Let’s check the ProcessEvents table for the affected computers to see if any of them ran curl. A few of the computers did. However, we retrieved 85 records. If I narrow to only unique “process_commandline” values, I see 5 results. None of them appear to be data exfiltration, so the threat actor must have used a different mechanism. I also review the OutboundNetworkEvents and FileCreationEvents tables.
+Based on the threat intelligence article, I know that Crimson Sandstorm commonly exfiltrates data. A common mechanism for exfiltration is to use the curl command. Let’s check the ProcessEvents table for the affected computers to see if any of them ran curl. A few of the computers did. However, we retrieved 85 records. If I narrow to only unique “process_commandline” values, I see 5 results. None of them appear to be data exfiltration, so the threat actor must have used a different mechanism. I also review the OutboundNetworkEvents and FileCreationEvents tables.
 <img width="975" height="511" alt="image" src="https://github.com/user-attachments/assets/57982dc1-94e2-45be-90f6-0525ac0d1e3e" />
 
 I took a hint from KC7 and will check the Emails table.  I wrote a query with multiple variables to obtain the data I needed.
@@ -200,10 +194,14 @@ David ran a total of 6 Google searches. This brings us to the end of my part of 
 
 ## Final Thoughts & Recommendations
 
+This case introduced me to some more capabilities of KQL, including joins and more comparison operators. I also continued to refine my investigative skills, learn more about threat intelligence and attacker techniques, and identify IOCs.
+
+To prevent such incidents in the future, I would highly recommend implementing application allowlisting to prevent unauthorized programs like DeTankWar from running, as well as gathering logging information on which programs have been allowed/prevented from running. The employees who were targeted would benefit from receiving more training on identifying social engineering techniques. Also, an AUP (Acceptable Use Policy) should be established and/or edited to ensure that employees understand that games and personal communications should be kept to their personal devices, rather than installed and used on company devices.
 
 
 ## Reference Materials
 
 <a href="https://www.microsoft.com/en-us/security/security-insider/threat-landscape/crimson-sandstorm">Microsoft Article about Crimson Sandstorm</a>
+
 <a href="https://learn.microsoft.com/en-us/kusto/?view=microsoft-fabric">Microsoft KQL Documentation</a>
 
